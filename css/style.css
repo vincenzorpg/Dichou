@@ -921,6 +921,79 @@ button {
   font-weight: 700;
 }
 
+/* Planète Logika — Suites, Balances & Grille Robot CE2 */
+.logic-seq {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin-bottom: 6px;
+}
+
+.logic-tile {
+  background: rgba(15, 23, 42, 0.85);
+  border: 2px solid rgba(56, 189, 248, 0.5);
+  border-radius: 12px;
+  width: 48px;
+  height: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.55rem;
+}
+
+.logic-balance {
+  background: rgba(15, 23, 42, 0.85);
+  border: 2px solid rgba(250, 204, 21, 0.5);
+  border-radius: 16px;
+  padding: 12px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 1.35rem;
+  text-align: center;
+}
+
+.logic-balance .eq-line strong {
+  color: var(--gold);
+}
+
+.robot-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 46px);
+  gap: 5px;
+  justify-content: center;
+  margin: 0 auto 8px;
+}
+
+.robot-cell {
+  width: 46px;
+  height: 46px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 2px solid rgba(148, 163, 184, 0.35);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #94a3b8;
+}
+
+.robot-cell.start {
+  background: linear-gradient(135deg, #0284c7, #2563eb);
+  border-color: #7dd3fc;
+  font-size: 1.45rem;
+  color: #fff;
+}
+
+.robot-moves {
+  text-align: center;
+  font-size: 1.15rem;
+  color: #fde047;
+  font-weight: 700;
+}
+
 .question-prompt {
   font-size: 1.4rem;
   font-weight: 700;

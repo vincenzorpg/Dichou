@@ -81,10 +81,10 @@ function buildClockSVG(hours, minutes) {
 function genCalcul(difficulty) {
   const types =
     difficulty === "debut"
-      ? ["add_simple", "sub_simple", "comp10", "double", "probleme"]
+      ? ["add_simple", "sub_simple", "comp10", "double", "trou_add", "probleme"]
       : difficulty === "fin"
-      ? ["add_hard", "sub_hard", "comp100", "double_moitie", "mult_easy", "probleme"]
-      : ["add_med", "sub_med", "comp10", "comp100", "double_moitie", "probleme"];
+      ? ["add_hard", "sub_hard", "comp100", "double_moitie", "triple", "trou_add", "chaine", "mult_easy", "probleme"]
+      : ["add_med", "sub_med", "comp10", "comp100", "double_moitie", "trou_add", "chaine", "probleme"];
 
   const t = pick(types);
 
@@ -197,6 +197,48 @@ function genCalcul(difficulty) {
     }
   }
 
+  if (t === "trou_add") {
+    const a = difficulty === "debut" ? randInt(4, 15) : randInt(12, 45);
+    const ans = difficulty === "debut" ? randInt(3, 12) : randInt(6, 35);
+    const total = a + ans;
+    return {
+      subject: "calcul",
+      tag: "Addition à trou",
+      prompt: `Trouve le nombre mystère : ${a} + ? = ${total}`,
+      choices: makeNumericChoices(ans, 8, 1),
+      answer: String(ans),
+      hint: `Pour aller de ${a} jusqu'à ${total}, il faut ajouter ${ans} (${a} + ${ans} = ${total}) !`
+    };
+  }
+
+  if (t === "chaine") {
+    const a = randInt(10, 30);
+    const b = randInt(5, 15);
+    const c = randInt(3, 10);
+    const ans = a + b - c;
+    return {
+      subject: "calcul",
+      tag: "Calcul en chaîne (CE2)",
+      prompt: `Calcule étape par étape : ${a} + ${b} − ${c} = ?`,
+      choices: makeNumericChoices(ans, 8, 1),
+      answer: String(ans),
+      hint: `D'abord ${a} + ${b} = ${a + b}, puis ${a + b} − ${c} = ${ans} !`
+    };
+  }
+
+  if (t === "triple") {
+    const n = pick([3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 20]);
+    const ans = n * 3;
+    return {
+      subject: "calcul",
+      tag: "Triple (Vers CE2)",
+      prompt: `Quel est le TRIPLE de ${n} ? (${n} + ${n} + ${n})`,
+      choices: makeNumericChoices(ans, 9, 3),
+      answer: String(ans),
+      hint: `Le triple de ${n}, c'est ${n} + ${n} + ${n} = ${ans} !`
+    };
+  }
+
   if (t === "mult_easy" || t === "mult_ce1") {
     const tables = t === "mult_easy" ? [2, 5, 10] : [2, 3, 4, 5, 10];
     const a = pick(tables);
@@ -259,7 +301,7 @@ function genCalcul(difficulty) {
 // 2. PLANÈTE NUMÉRIA (Nombres, Heure, Mesures)
 // ==========================================
 function genNumeration(difficulty) {
-  const types = ["heure", "cdu", "compare", "suite", "euros", "mesure"];
+  const types = ["heure", "cdu", "compare", "suite", "euros", "rendu_monnaie", "encadrement", "mesure"];
   const t = pick(types);
 
   if (t === "heure") {
@@ -370,6 +412,40 @@ function genNumeration(difficulty) {
     };
   }
 
+  if (t === "rendu_monnaie") {
+    const paid = pick([10, 20, 50]);
+    const price = paid === 10 ? randInt(3, 8) : paid === 20 ? randInt(6, 17) : randInt(15, 42);
+    const ans = paid - price;
+    return {
+      subject: "numeration",
+      tag: "Rendu de monnaie (CE2)",
+      prompt: `Adrien achète un casque à ${price} € et paie avec un billet de ${paid} €. Combien lui rend la marchande ?`,
+      choices: makeNumericChoices(ans, 6, 1).map((v) => `${v} €`),
+      answer: `${ans} €`,
+      hint: `${paid} € − ${price} € = ${ans} € (car ${price} + ${ans} = ${paid}) !`
+    };
+  }
+
+  if (t === "encadrement") {
+    const d = randInt(2, 8) * 10;
+    const n = d + randInt(1, 9);
+    const ans = `${d} et ${d + 10}`;
+    const choices = shuffle([
+      ans,
+      `${d - 10} et ${d}`,
+      `${d + 10} et ${d + 20}`,
+      `${d} et ${d + 100}`
+    ]);
+    return {
+      subject: "numeration",
+      tag: "Encadrer à la dizaine (CE2)",
+      prompt: `Entre quelles deux dizaines se trouve le nombre ${n} ?`,
+      choices,
+      answer: ans,
+      hint: `${n} est plus grand que ${d} et plus petit que ${d + 10} → entre ${d} et ${d + 10} !`
+    };
+  }
+
   if (t === "euros") {
     const bills = pick([
       { desc: "1 billet de 10 € + 1 billet de 5 € + 2 pièces de 1 €", ans: 17 },
@@ -444,7 +520,8 @@ const GRAMMAR_BANK = [
 ];
 
 function genGrammaire() {
-  const item = pick(GRAMMAR_BANK);
+  const pool = typeof GRAMMAR_BANK_EXTRA !== "undefined" ? [...GRAMMAR_BANK, ...GRAMMAR_BANK_EXTRA] : GRAMMAR_BANK;
+  const item = pick(pool);
   return {
     subject: "grammaire",
     tag: item.tag,
@@ -490,7 +567,8 @@ const ORTHO_BANK = [
 ];
 
 function genOrthographe() {
-  const item = pick(ORTHO_BANK);
+  const pool = typeof ORTHO_BANK_EXTRA !== "undefined" ? [...ORTHO_BANK, ...ORTHO_BANK_EXTRA] : ORTHO_BANK;
+  const item = pick(pool);
   return {
     subject: "orthographe",
     tag: item.tag,
@@ -524,7 +602,8 @@ const MONDE_BANK = [
 ];
 
 function genMonde() {
-  const item = pick(MONDE_BANK);
+  const pool = typeof MONDE_BANK_EXTRA !== "undefined" ? [...MONDE_BANK, ...MONDE_BANK_EXTRA] : MONDE_BANK;
+  const item = pick(pool);
   return {
     subject: "monde",
     tag: item.tag,
@@ -558,9 +637,8 @@ function genMultiplicationLearn(tableChoice = 2) {
   const icons = ["⭐", "🚀", "🛡️", "⚡", "💎"];
   const icon = pick(icons);
 
-  // 75% visuel + calcul direct, 25% comprendre le lien addition <-> multiplication
   const mode = Math.random() < 0.25 ? "link" : "visual";
-  const maxFactor = table === 10 ? 9 : 6; // Progressif et visuelle-friendly !
+  const maxFactor = table === 10 ? 9 : 6;
   const factor = randInt(2, maxFactor);
   const ans = factor * table;
 
@@ -600,27 +678,224 @@ function genMultiplicationLearn(tableChoice = 2) {
 }
 
 // ==========================================
-// POINT D'ENTRÉE PRINCIPAL
+// 7. PLANÈTE LOGIKA (Jeux de logique — Vers le CE2 !)
 // ==========================================
+function genLogicPattern() {
+  const palettes = [
+    ["🔴", "🔵", "🟡", "🟢"],
+    ["🚀", "⭐", "🛡️", "⚡"],
+    ["👾", "🤖", "🛸", "💎"]
+  ];
+  const p = pick(palettes);
+  const patternType = pick(["ABC", "AAB", "ABBA"]);
+  let seq = [];
+  let ans = "";
+  let hint = "";
+
+  if (patternType === "ABC") {
+    seq = [p[0], p[1], p[2], p[0], p[1], "❓"];
+    ans = p[2];
+    hint = `Le motif se répète par 3 : ${p[0]} ${p[1]} ${p[2]} → il manquait ${p[2]} !`;
+  } else if (patternType === "AAB") {
+    seq = [p[0], p[0], p[1], p[0], p[0], "❓"];
+    ans = p[1];
+    hint = `Il y a toujours deux ${p[0]} puis un ${p[1]} → c'est ${p[1]} !`;
+  } else {
+    seq = [p[0], p[1], p[1], p[0], p[1], "❓"];
+    ans = p[1];
+    hint = `Le motif est ${p[0]} ${p[1]} ${p[1]} → il faut encore un ${p[1]} !`;
+  }
+
+  return {
+    subject: "logika",
+    tag: "Suite logique visuelle",
+    prompt: "Quel symbole complète la suite secrète ?",
+    visual: `<div class="logic-seq">${seq.map((s) => `<span class="logic-tile">${s}</span>`).join("")}</div>`,
+    choices: shuffle(p),
+    answer: ans,
+    hint
+  };
+}
+
+function genLogicBalance() {
+  const icons = pick([
+    ["⭐", "🚀"],
+    ["💎", "🛡️"],
+    ["⚡", "🤖"]
+  ]);
+  const aVal = randInt(3, 9);
+  const bVal = randInt(2, 10);
+  const sumA = aVal * 2;
+  const sumAB = aVal + bVal;
+
+  return {
+    subject: "logika",
+    tag: "Balance mystère (CE2)",
+    prompt: `Combien vaut ${icons[1]} ?`,
+    visual: `
+      <div class="logic-balance">
+        <div class="eq-line">${icons[0]} + ${icons[0]} = <strong>${sumA}</strong></div>
+        <div class="eq-line">${icons[0]} + ${icons[1]} = <strong>${sumAB}</strong></div>
+      </div>
+    `,
+    choices: makeNumericChoices(bVal, 6, 1),
+    answer: String(bVal),
+    hint: `${icons[0]} vaut ${aVal} (car ${aVal} + ${aVal} = ${sumA}). Donc ${aVal} + ${bVal} = ${sumAB} → ${icons[1]} = ${bVal} !`
+  };
+}
+
+function genLogicRobotGrid() {
+  const cols = ["A", "B", "C", "D"];
+  const startR = randInt(0, 2);
+  const startC = randInt(0, 2);
+  const moves = [];
+  let r = startR;
+  let c = startC;
+  const numMoves = randInt(2, 3);
+
+  for (let i = 0; i < numMoves; i++) {
+    const possible = [];
+    if (c < 3) possible.push({ dr: 0, dc: 1, sym: "➡️" });
+    if (c > 0) possible.push({ dr: 0, dc: -1, sym: "⬅️" });
+    if (r < 3) possible.push({ dr: 1, dc: 0, sym: "⬇️" });
+    if (r > 0) possible.push({ dr: -1, dc: 0, sym: "⬆️" });
+    const mv = pick(possible);
+    r += mv.dr;
+    c += mv.dc;
+    moves.push(mv.sym);
+  }
+
+  const ans = `${cols[c]}${r + 1}`;
+  const distractors = new Set([ans]);
+  while (distractors.size < 4) {
+    distractors.add(`${pick(cols)}${randInt(1, 4)}`);
+  }
+
+  let gridHtml = `<div class="robot-grid">`;
+  for (let row = 0; row < 4; row++) {
+    for (let col = 0; col < 4; col++) {
+      const label = `${cols[col]}${row + 1}`;
+      const isStart = row === startR && col === startC;
+      gridHtml += `<div class="robot-cell ${isStart ? "start" : ""}">${isStart ? "🤖" : label}</div>`;
+    }
+  }
+  gridHtml += `</div><div class="robot-moves">Déplacement : <strong>${moves.join("  ")}</strong></div>`;
+
+  return {
+    subject: "logika",
+    tag: "Robot sur grille (CE2)",
+    prompt: `Le robot 🤖 part de ${cols[startC]}${startR + 1} et suit les flèches. Sur quelle case arrive-t-il ?`,
+    visual: gridHtml,
+    choices: shuffle([...distractors]),
+    answer: ans,
+    hint: `En partant de ${cols[startC]}${startR + 1} et en suivant ${moves.join(" ")}, le robot arrive sur la case ${ans} !`
+  };
+}
+
+function genLogicNumberSeq() {
+  const mode = pick(["double", "growing", "down"]);
+  if (mode === "double") {
+    const start = pick([1, 2, 3]);
+    const seq = [start, start * 2, start * 4, start * 8];
+    const ans = start * 16;
+    return {
+      subject: "logika",
+      tag: "Suite des doubles (CE2)",
+      prompt: `Chaque nombre est le DOUBLE du précédent : ${seq.join(" — ")} — ?`,
+      choices: makeNumericChoices(ans, 12, 4),
+      answer: String(ans),
+      hint: `Le double de ${seq[3]}, c'est ${seq[3]} + ${seq[3]} = ${ans} !`
+    };
+  }
+  if (mode === "growing") {
+    const start = randInt(2, 10);
+    // +1, +2, +3, +4
+    const seq = [start, start + 1, start + 3, start + 6];
+    const ans = start + 10;
+    return {
+      subject: "logika",
+      tag: "Suite logique (+1, +2, +3...)",
+      prompt: `Observe bien l'écart qui grandit : ${seq.join(" — ")} — ?`,
+      choices: makeNumericChoices(ans, 6, 4),
+      answer: String(ans),
+      hint: `On ajoute +1, puis +2, puis +3, donc maintenant +4 : ${seq[3]} + 4 = ${ans} !`
+    };
+  }
+  const step = pick([3, 5, 10]);
+  const start = randInt(5, 9) * 10;
+  const seq = [start, start - step, start - step * 2, start - step * 3];
+  const ans = start - step * 4;
+  return {
+    subject: "logika",
+    tag: "Suite décroissante",
+    prompt: `Le compte à rebours recule toujours pareil : ${seq.join(" — ")} — ?`,
+    choices: makeNumericChoices(ans, 10, 0),
+    answer: String(ans),
+    hint: `On enlève ${step} à chaque fois : ${seq[3]} − ${step} = ${ans} !`
+  };
+}
+
+function genLogika() {
+  const r = Math.random();
+  if (r < 0.22) return genLogicPattern();
+  if (r < 0.44) return genLogicBalance();
+  if (r < 0.66) return genLogicRobotGrid();
+  if (r < 0.80) return genLogicNumberSeq();
+  const pool = typeof LOGIC_RIDDLES_BANK !== "undefined" ? LOGIC_RIDDLES_BANK : [];
+  if (pool.length === 0) return genLogicBalance();
+  const item = pick(pool);
+  return {
+    subject: "logika",
+    tag: item.tag,
+    prompt: item.q,
+    choices: shuffle(item.c),
+    answer: item.a,
+    hint: item.h
+  };
+}
+
+// ==========================================
+// ANTI-RÉPÉTITION & POINT D'ENTRÉE PRINCIPAL
+// ==========================================
+const recentQuestionPrompts = [];
+
 function generateQuestion(planetId, difficulty = "milieu", extra = {}) {
-  let target = planetId;
-  if (planetId === "campagne") {
-    target = pick(["calcul", "numeration", "grammaire", "orthographe", "monde"]);
+  let q = null;
+  for (let attempt = 0; attempt < 10; attempt++) {
+    let target = planetId;
+    if (planetId === "campagne") {
+      target = pick(["calcul", "numeration", "grammaire", "orthographe", "logika", "monde"]);
+    }
+    switch (target) {
+      case "calcul":
+        q = genCalcul(difficulty);
+        break;
+      case "multiplia":
+        q = genMultiplicationLearn(extra.multTable || 2);
+        break;
+      case "numeration":
+        q = genNumeration(difficulty);
+        break;
+      case "grammaire":
+        q = genGrammaire();
+        break;
+      case "orthographe":
+        q = genOrthographe();
+        break;
+      case "logika":
+        q = genLogika();
+        break;
+      case "monde":
+        q = genMonde();
+        break;
+      default:
+        q = genCalcul(difficulty);
+    }
+    if (!recentQuestionPrompts.includes(q.prompt)) break;
   }
-  switch (target) {
-    case "calcul":
-      return genCalcul(difficulty);
-    case "multiplia":
-      return genMultiplicationLearn(extra.multTable || 2);
-    case "numeration":
-      return genNumeration(difficulty);
-    case "grammaire":
-      return genGrammaire();
-    case "orthographe":
-      return genOrthographe();
-    case "monde":
-      return genMonde();
-    default:
-      return genCalcul(difficulty);
+  if (q) {
+    recentQuestionPrompts.push(q.prompt);
+    if (recentQuestionPrompts.length > 28) recentQuestionPrompts.shift();
   }
+  return q;
 }

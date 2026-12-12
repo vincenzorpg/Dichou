@@ -1,6 +1,6 @@
 // Service Worker — Permet d'installer le jeu sur téléphone et d'y jouer 100% hors-ligne !
 
-const CACHE_NAME = "dichou-space-marine-v7";
+const CACHE_NAME = "dichou-space-marine-v8";
 
 const ASSETS_TO_CACHE = [
   "./",
@@ -9,6 +9,7 @@ const ASSETS_TO_CACHE = [
   "./css/style.css",
   "./js/data.js",
   "./js/audio.js",
+  "./js/questions_extra.js",
   "./js/questions.js",
   "./js/storage.js",
   "./js/app.js",

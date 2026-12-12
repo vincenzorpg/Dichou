@@ -22,6 +22,22 @@ let battle = {
 // ==========================================
 const $ = (id) => document.getElementById(id);
 
+function formatSwitchTime(totalSec) {
+  const s = Math.max(0, Math.round(totalSec || 0));
+  const min = Math.floor(s / 60);
+  const rem = s % 60;
+  if (min === 0) return `${rem} s`;
+  if (rem === 0) return `${min} min`;
+  return `${min} min ${rem} s`;
+}
+
+function getMonsterRewardSeconds(monster) {
+  const base = monster.switchSec || 15;
+  const speed = state.settings.switchSpeed || "lent";
+  const mult = speed === "tres_lent" ? 0.5 : speed === "normal" ? 2 : 1;
+  return Math.max(5, Math.round(base * mult));
+}
+
 function showScreen(screenId) {
   document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
   $(screenId).classList.add("active");
@@ -59,14 +75,15 @@ function renderHUD() {
   const xpNeeded = XP_PER_LEVEL(state.level);
   const pct = Math.min(100, Math.round((state.xp / xpNeeded) * 100));
   const dailyCap = state.settings.dailySwitchCap || 45;
+  const dailyMin = Math.floor((state.dailySwitchSeconds || 0) / 60);
 
   $("hud-avatar").src = armor.image;
   $("hud-hero-name").textContent = armor.title;
   $("hud-level").textContent = `Niv. ${state.level}`;
   $("hud-xp-fill").style.width = `${pct}%`;
   $("hud-xp-text").textContent = `${state.xp} / ${xpNeeded} XP`;
-  $("hud-switch-min").textContent = state.switchMinutes;
-  $("hud-switch-daily").textContent = `(auj. ${state.dailySwitchEarned}/${dailyCap})`;
+  $("hud-switch-min").textContent = formatSwitchTime(state.switchSeconds);
+  $("hud-switch-daily").textContent = `(auj. ${dailyMin}/${dailyCap}m)`;
   $("btn-sound").textContent = state.settings.soundEnabled ? "🔊" : "🔇";
 
   // Home Showcase
@@ -75,7 +92,7 @@ function renderHUD() {
   $("home-armor-name").textContent = armor.name;
   $("home-weapon-tag").textContent = `⚔️ ${armor.weapon}`;
   $("home-defeated").textContent = state.totalMonstersDefeated;
-  $("home-total-switch").textContent = `${state.totalSwitchEarned} min`;
+  $("home-total-switch").textContent = formatSwitchTime(state.totalSwitchSeconds);
 
   const nextArmor = ARMORS.find((a) => a.minLevel > state.level);
   if (nextArmor) {
@@ -127,9 +144,9 @@ function startBattle(planetId, forceBoss = false) {
   const planet = PLANETS.find((p) => p.id === planetId) || PLANETS[0];
   const monster = chooseMonster(forceBoss);
   const armor = getArmorForLevel(state.level);
-  const dailyCap = state.settings.dailySwitchCap || 45;
-  const remainingToday = Math.max(0, dailyCap - state.dailySwitchEarned);
-  const rewardMin = Math.min(monster.switchMin, remainingToday);
+  const dailyCapSec = (state.settings.dailySwitchCap || 45) * 60;
+  const remainingTodaySec = Math.max(0, dailyCapSec - (state.dailySwitchSeconds || 0));
+  const rewardSec = Math.min(getMonsterRewardSeconds(monster), remainingTodaySec);
 
   battle = {
     planetId,
@@ -156,8 +173,8 @@ function startBattle(planetId, forceBoss = false) {
   $("monster-bubble").textContent = pick(monster.taunts);
   $("monster-frame").classList.toggle("boss-frame", Boolean(monster.isBoss));
   $("monster-reward-chip").textContent =
-    rewardMin > 0
-      ? `🎮 Récompense : +${rewardMin} min Switch`
+    rewardSec > 0
+      ? `🎮 Récompense : +${formatSwitchTime(rewardSec)} Switch`
       : `⭐ Plafond Switch atteint (Mode XP Armure !)`;
 
   const isMult = planetId === "multiplia";
@@ -344,18 +361,22 @@ function handleVictory() {
   const m = battle.monster;
   const oldArmor = getArmorForLevel(state.level);
   const dailyCap = state.settings.dailySwitchCap || 45;
-  const remainingToday = Math.max(0, dailyCap - state.dailySwitchEarned);
-  const gainedMin = Math.min(m.switchMin, remainingToday);
+  const dailyCapSec = dailyCap * 60;
+  const remainingTodaySec = Math.max(0, dailyCapSec - (state.dailySwitchSeconds || 0));
+  const gainedSec = Math.min(getMonsterRewardSeconds(m), remainingTodaySec);
   const gainedXp = m.xp;
 
   // Update state
-  if (gainedMin > 0) {
-    state.switchMinutes += gainedMin;
-    state.totalSwitchEarned += gainedMin;
-    state.dailySwitchEarned += gainedMin;
+  if (gainedSec > 0) {
+    state.switchSeconds = (state.switchSeconds || 0) + gainedSec;
+    state.totalSwitchSeconds = (state.totalSwitchSeconds || 0) + gainedSec;
+    state.dailySwitchSeconds = (state.dailySwitchSeconds || 0) + gainedSec;
+    state.switchMinutes = Math.floor(state.switchSeconds / 60);
+    state.totalSwitchEarned = Math.floor(state.totalSwitchSeconds / 60);
+    state.dailySwitchEarned = Math.floor(state.dailySwitchSeconds / 60);
     state.switchHistory.unshift({
       date: new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }),
-      delta: `+${gainedMin} min`,
+      delta: `+${formatSwitchTime(gainedSec)}`,
       label: `Victoire : ${m.name}`
     });
     state.switchHistory = state.switchHistory.slice(0, 30);
@@ -393,11 +414,11 @@ function handleVictory() {
   pill.classList.add("pop");
 
   // Show victory modal
-  const reachedCap = state.dailySwitchEarned >= dailyCap;
+  const reachedCap = (state.dailySwitchSeconds || 0) >= dailyCapSec;
   $("victory-monster-line").textContent = reachedCap
     ? `« ${m.defeatLine} » — 🏆 Bravo ! Tu as atteint tes ${dailyCap} min de Switch du jour ! Continue pour l'XP de ton armure !`
     : `« ${m.defeatLine} »`;
-  $("victory-switch").textContent = gainedMin > 0 ? `+${gainedMin} min` : `Max ${dailyCap}m/j`;
+  $("victory-switch").textContent = gainedSec > 0 ? `+${formatSwitchTime(gainedSec)}` : `Max ${dailyCap}m/j`;
   $("victory-xp").textContent = `+${gainedXp} XP`;
   openModal("modal-victory");
 }
@@ -464,7 +485,7 @@ function renderGallery() {
       card.innerHTML = `
         <img src="${m.image}" alt="${m.name}" />
         <h4>${m.name}</h4>
-        <p style="color:#facc15; font-weight:700; margin-bottom:4px;">🎮 +${m.switchMin} min • Battu ${count} fois</p>
+        <p style="color:#facc15; font-weight:700; margin-bottom:4px;">🎮 +${formatSwitchTime(getMonsterRewardSeconds(m))} • Battu ${count} fois</p>
         <p>${m.bio}</p>
       `;
       container.appendChild(card);
@@ -487,10 +508,13 @@ function openParentModal() {
 function renderParentDashboard() {
   syncDailyCounter(state);
   const dailyCap = state.settings.dailySwitchCap || 45;
-  $("parent-switch-balance").textContent = `${state.switchMinutes} min`;
-  $("parent-daily-progress").textContent = `${state.dailySwitchEarned} / ${dailyCap} min`;
+  $("parent-switch-balance").textContent = formatSwitchTime(state.switchSeconds);
+  $("parent-daily-progress").textContent = `${formatSwitchTime(state.dailySwitchSeconds)} / ${dailyCap} min`;
   $("setting-difficulty").value = state.settings.difficulty;
   $("setting-daily-cap").value = String(dailyCap);
+  if ($("setting-switch-speed")) {
+    $("setting-switch-speed").value = state.settings.switchSpeed || "lent";
+  }
 
   // History
   const hist = $("parent-history");
@@ -515,6 +539,7 @@ function renderParentDashboard() {
     numeration: "⏰ Numération & Heure",
     grammaire: "📖 Grammaire & Conjugaison",
     orthographe: "✏️ Orthographe",
+    logika: "🧠 Logique (Vers CE2)",
     monde: "🌍 Questionner le Monde"
   };
   const statsEl = $("parent-stats");
@@ -534,13 +559,15 @@ function renderParentDashboard() {
 }
 
 function spendSwitchMinutes(amount) {
-  const toSpend = amount === "all" ? state.switchMinutes : Math.min(state.switchMinutes, Number(amount));
-  if (toSpend <= 0) return;
-  state.switchMinutes -= toSpend;
+  const avail = state.switchSeconds || 0;
+  const toSpendSec = amount === "all" ? avail : Math.min(avail, Number(amount) * 60);
+  if (toSpendSec <= 0) return;
+  state.switchSeconds = Math.max(0, avail - toSpendSec);
+  state.switchMinutes = Math.floor(state.switchSeconds / 60);
   state.switchHistory.unshift({
     date: new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }),
-    delta: `-${toSpend} min`,
-    label: "Minutes de Switch encaissées"
+    delta: `-${formatSwitchTime(toSpendSec)}`,
+    label: "Temps de Switch encaissé"
   });
   saveState(state);
   renderHUD();
@@ -650,8 +677,10 @@ function bindEvents() {
   });
 
   $("btn-add-bonus-5").addEventListener("click", () => {
-    state.switchMinutes += 5;
-    state.totalSwitchEarned += 5;
+    state.switchSeconds = (state.switchSeconds || 0) + 300;
+    state.totalSwitchSeconds = (state.totalSwitchSeconds || 0) + 300;
+    state.switchMinutes = Math.floor(state.switchSeconds / 60);
+    state.totalSwitchEarned = Math.floor(state.totalSwitchSeconds / 60);
     state.switchHistory.unshift({
       date: new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }),
       delta: "+5 min",
@@ -673,6 +702,15 @@ function bindEvents() {
     renderHUD();
     renderParentDashboard();
   });
+
+  if ($("setting-switch-speed")) {
+    $("setting-switch-speed").addEventListener("change", (e) => {
+      state.settings.switchSpeed = e.target.value;
+      saveState(state);
+      renderHUD();
+      renderParentDashboard();
+    });
+  }
 
   $("btn-reset-game").addEventListener("click", () => {
     if (confirm("Réinitialiser toute la progression d'Adrien et les minutes de Switch ?")) {

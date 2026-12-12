@@ -15,9 +15,12 @@ const DEFAULT_STATE = {
   updatedAt: 0,
   level: 1,
   xp: 0,
+  switchSeconds: 0,
+  totalSwitchSeconds: 0,
+  dailyDate: getTodayKey(),
+  dailySwitchSeconds: 0,
   switchMinutes: 0,
   totalSwitchEarned: 0,
-  dailyDate: getTodayKey(),
   dailySwitchEarned: 0,
   totalMonstersDefeated: 0,
   monstersLog: {}, // { grot: 3, nurgling: 1, ... }
@@ -28,11 +31,13 @@ const DEFAULT_STATE = {
     numeration: { ok: 0, total: 0 },
     grammaire: { ok: 0, total: 0 },
     orthographe: { ok: 0, total: 0 },
+    logika: { ok: 0, total: 0 },
     monde: { ok: 0, total: 0 }
   },
   settings: {
     difficulty: "milieu", // debut | milieu | fin
     dailySwitchCap: 45,   // Plafond journalier en minutes (défaut : 45 min/jour)
+    switchSpeed: "lent",  // tres_lent (8-30s) | lent (15-60s) | normal (30s-2m)
     soundEnabled: true,
     parentPin: "1992"
   }
@@ -43,6 +48,7 @@ function syncDailyCounter(st) {
   if (st.dailyDate !== today) {
     st.dailyDate = today;
     st.dailySwitchEarned = 0;
+    st.dailySwitchSeconds = 0;
   }
   return st;
 }
@@ -57,6 +63,16 @@ function normalizeState(rawObj) {
     monstersLog: { ...(rawObj.monstersLog || {}) },
     switchHistory: Array.isArray(rawObj.switchHistory) ? rawObj.switchHistory : []
   };
+  // Migration douce depuis l'ancien format en minutes entières
+  if (rawObj.switchSeconds === undefined && typeof rawObj.switchMinutes === "number") {
+    merged.switchSeconds = Math.round(rawObj.switchMinutes * 60);
+  }
+  if (rawObj.totalSwitchSeconds === undefined && typeof rawObj.totalSwitchEarned === "number") {
+    merged.totalSwitchSeconds = Math.round(rawObj.totalSwitchEarned * 60);
+  }
+  if (rawObj.dailySwitchSeconds === undefined && typeof rawObj.dailySwitchEarned === "number") {
+    merged.dailySwitchSeconds = Math.round(rawObj.dailySwitchEarned * 60);
+  }
   if (merged.settings.parentPin === "1234") {
     merged.settings.parentPin = "1992";
   }
