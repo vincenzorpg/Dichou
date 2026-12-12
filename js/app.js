@@ -691,6 +691,25 @@ function bindEvents() {
     renderParentDashboard();
   });
 
+  if ($("btn-reset-switch")) {
+    $("btn-reset-switch").addEventListener("click", () => {
+      if (confirm("Remettre le compteur de Switch (solde et compteur du jour) à 0 ? L'XP et les armures d'Adrien seront conservés.")) {
+        state.switchSeconds = 0;
+        state.switchMinutes = 0;
+        state.dailySwitchSeconds = 0;
+        state.dailySwitchEarned = 0;
+        state.switchHistory.unshift({
+          date: new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }),
+          delta: "0 s",
+          label: "Remise à zéro Switch (Parents)"
+        });
+        saveState(state);
+        renderHUD();
+        renderParentDashboard();
+      }
+    });
+  }
+
   $("setting-difficulty").addEventListener("change", (e) => {
     state.settings.difficulty = e.target.value;
     saveState(state);
